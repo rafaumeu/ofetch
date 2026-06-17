@@ -18,8 +18,11 @@ export function isJSONSerializable(value: any): boolean {
   if (value === undefined) {
     return false;
   }
+  if (value === null) {
+    return true;
+  }
   const t = typeof value;
-  if (t === "string" || t === "number" || t === "boolean" || t === null) {
+  if (t === "string" || t === "number" || t === "boolean") {
     return true;
   }
   if (t !== "object") {
@@ -28,13 +31,13 @@ export function isJSONSerializable(value: any): boolean {
   if (Array.isArray(value)) {
     return true;
   }
-  if (value.buffer) {
-    return false;
-  }
-  // `FormData` and `URLSearchParams` should't have a `toJSON` method,
-  // but Bun adds it, which is non-standard.
+  // `FormData` and `URLSearchParams` shouldn't be JSON serialized.
+  // Check before `value.buffer` for safer type discrimination (#580).
   if (value instanceof FormData || value instanceof URLSearchParams) {
     return false;
+  }
+  if (value.buffer) {
+    return false; // TypedArray, ArrayBuffer, etc.
   }
   return (
     (value.constructor && value.constructor.name === "Object") ||

@@ -8,6 +8,7 @@ import {
   vi,
 } from "vitest";
 import { Readable } from "node:stream";
+import { isJSONSerializable } from "../src/utils";
 import { H3, HTTPError, readBody, serve } from "h3";
 import { $fetch } from "../src/index.ts";
 
@@ -523,5 +524,41 @@ describe("ofetch", () => {
       signal: expect.any(AbortSignal),
       timeout: 10_000,
     });
+  });
+});
+
+describe("isJSONSerializable", () => {
+  // eslint-disable-next-line unicorn/no-null
+  it("returns true for null", () => {
+    // eslint-disable-next-line unicorn/no-null
+    expect(isJSONSerializable(null)).toBe(true);
+  });
+
+  it("returns false for undefined", () => {
+    expect(isJSONSerializable(undefined)).toBe(false);
+  });
+
+  it("returns false for FormData (including empty)", () => {
+    expect(isJSONSerializable(new FormData())).toBe(false);
+    const fd = new FormData();
+    fd.append("key", "val");
+    expect(isJSONSerializable(fd)).toBe(false);
+  });
+
+  it("returns false for URLSearchParams (including empty)", () => {
+    expect(isJSONSerializable(new URLSearchParams())).toBe(false);
+    const ups = new URLSearchParams({ key: "val" });
+    expect(isJSONSerializable(ups)).toBe(false);
+  });
+
+  it("returns true for plain objects and arrays", () => {
+    expect(isJSONSerializable({})).toBe(true);
+    expect(isJSONSerializable([])).toBe(true);
+    expect(isJSONSerializable({ key: "val" })).toBe(true);
+  });
+
+  it("returns false for Buffer/TypedArray", () => {
+    expect(isJSONSerializable(Buffer.from("test"))).toBe(false);
+    expect(isJSONSerializable(new Uint8Array([1, 2, 3]))).toBe(false);
   });
 });
